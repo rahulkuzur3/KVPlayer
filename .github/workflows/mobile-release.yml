@@ -7,6 +7,11 @@ on:
         description: 'Existing release tag to attach assets to'
         required: false
         default: 'v3.0.0'
+      skip_click:
+        description: 'Skip rebuilding Ubuntu Touch .click'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -14,6 +19,7 @@ permissions:
 jobs:
   ubuntu-touch-click:
     name: Ubuntu Touch Click (arm64)
+    if: ${{ !inputs.skip_click }}
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
