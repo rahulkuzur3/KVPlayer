@@ -1,0 +1,11 @@
+[package]
+name = "kv-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Core domain types, commands, events, and utilities for KVPlayer 3.0"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true

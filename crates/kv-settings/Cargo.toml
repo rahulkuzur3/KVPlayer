@@ -1,0 +1,12 @@
+[package]
+name = "kv-settings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Versioned user preferences and backward-compatible migration for KVPlayer 3.0"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

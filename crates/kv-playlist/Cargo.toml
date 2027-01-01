@@ -1,0 +1,13 @@
+[package]
+name = "kv-playlist"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Multi-playlist queue management and validated M3U/M3U8 support for KVPlayer 3.0"
+
+[dependencies]
+kv-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

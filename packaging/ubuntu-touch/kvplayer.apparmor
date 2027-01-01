@@ -1,0 +1,10 @@
+{
+    "policy_groups": [
+        "audio",
+        "video",
+        "networking",
+        "content_exchange",
+        "keep-display-on"
+    ],
+    "policy_version": 20.04
+}

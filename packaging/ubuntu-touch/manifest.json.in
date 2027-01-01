@@ -1,0 +1,15 @@
+{
+    "name": "kvplayer.rahulkuzur",
+    "description": "KVPlayer 3.0 — Fast, lightweight, privacy-first media player",
+    "architecture": "@CLICK_ARCH@",
+    "title": "KVPlayer",
+    "hooks": {
+        "kvplayer": {
+            "apparmor": "kvplayer.apparmor",
+            "desktop": "kvplayer.desktop"
+        }
+    },
+    "version": "3.0.0",
+    "maintainer": "Rahul Kuzur <https://github.com/rahulkuzur3>",
+    "framework": "@CLICK_FRAMEWORK@"
+}

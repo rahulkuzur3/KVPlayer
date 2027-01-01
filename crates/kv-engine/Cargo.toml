@@ -1,0 +1,12 @@
+[package]
+name = "kv-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "FFmpeg + Rodio playback engine for KVPlayer 3.0"
+
+[dependencies]
+kv-core.workspace = true
+ffmpeg-next.workspace = true
+rodio.workspace = true

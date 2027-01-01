@@ -1,164 +1,135 @@
-# KV Player
-<h1 align="center">🎬 The Professional’s Media Player</h1>
+<div align="center">
 
-<p align="center">
-  <b>A powerful, lightweight, and open-source media player built with Python, Kivy, and FFmpeg — designed for professionals and enthusiasts who demand performance, precision, and a clean interface.</b>
-</p>
+<img src="icon.png" alt="KVPlayer Logo" width="96" height="96" />
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Built%20with-Python%20%2B%20Kivy-blue?style=for-the-badge&logo=python" />
-  <img src="https://img.shields.io/badge/Powered%20by-FFmpeg-orange?style=for-the-badge&logo=ffmpeg" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-purple?style=for-the-badge" />
-</p>
+# KVPlayer 3.0
 
+**A fast, lightweight, privacy-first, open-source cross-platform media player.**
 
-![KV Player Screenshot](Screenshot1.png)
+Built with **Rust**, **Slint**, and **FFmpeg** — designed for instant startup, smooth playback, clean design, and complete respect for your privacy.
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](LICENSE)
+[![Built with Rust](https://img.shields.io/badge/Rust-2021-orange?style=for-the-badge&logo=rust)](Cargo.toml)
+[![UI: Slint](https://img.shields.io/badge/UI-Slint%201.9-16a34a?style=for-the-badge)](apps/kvplayer/ui/app_window.slint)
+[![Engine: FFmpeg](https://img.shields.io/badge/Engine-FFmpeg-red?style=for-the-badge&logo=ffmpeg)](crates/kv-engine/src/lib.rs)
 
-![KV Player Screenshot](Screenshot2.png)
----
+[Features](#-features) · [Architecture](#-architecture) · [Keyboard Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [Build & Package](#-building--packaging) · [Privacy](#-privacy)
 
-## 🌟 A Foundation of Excellence
-
-Built from the ground up with **Rust**, **Slint**, and **FFmpeg**, this player redefines performance and simplicity.  
-Engineered for **creators, developers, and enthusiasts** who demand **speed, precision, and clarity**.
+</div>
 
 ---
 
-## 📦 Download & Availability
+## ✨ Features
 
-| 🧭 Platform | 💾 Status | 📥 Download |
-|:------------|:-----------|:-------------|
-| 🪟 **Windows** | ✅ Released | [Windows](https://github.com/rahulkuzur3/KVPlayer/releases/download/v1.0.1/KVPlayer_v1.0.1_Windows.exe)  |
-| 🐧 **Linux** | ✅ Released | [Debian/ubuntu](https://github.com/rahulkuzur3/KVPlayer/releases/download/v1.0.1/kvplayer_1.0.1_amd64.deb) <br>[Snap Store](https://snapcraft.io/kvplayer)|
-| 🍎 **macOS** | ⏳ Coming Soon | — |
-| 🤖 **Android** | ⏳ Coming Soon | — |
-| 😈 **FreeBSD** | ⏳ Coming Soon | — |
-> Cross-platform support is a core goal — seamless playback on every device.
----
-
-### ⚙️ Universal Compatibility
-🎥 Plays virtually **any video or audio file**, from ancient codecs to the latest **8K formats**.  
-If **FFmpeg** can decode it — this player can play it.
-
----
-
-### ⚡ Blazing Fast & Lightweight
-🚀 Experience **instant startup**, **buttery-smooth playback**, and minimal system usage.  
-Efficiency isn’t a feature — it’s the foundation.
-
----
-
-### 🎨 Pixel-Perfect Playback
-🎞️ A custom **rendering engine** ensures **hardware-accelerated decoding** and **accurate color reproduction**.  
-Every frame is rendered with **cinematic precision**.
+- **Universal Playback Engine** (`kv-engine`)
+  - Plays video and audio formats supported by FFmpeg (`MP4`, `MKV`, `AVI`, `MOV`, `WebM`, `FLV`, `WMV`, `TS`, `MP3`, `FLAC`, `WAV`, `AAC`, `OGG`, `OPUS`, `M4A`, and more).
+  - Audio-clock-synchronized A/V playback with **audio-only duration & seeking support**.
+  - Resilient decoding (skips corrupted packets instead of crashing) and clean EOF draining.
+  - Deterministic thread shutdown when switching files (no race conditions).
+  - Playback speed cycling (`0.5×` – `2.0×`), mute toggle, frame stepping, 90° CW rotation, aspect ratio cycling, and PPM screenshot capture.
+- **Subtitle Support** (`kv-subtitle`)
+  - External **SRT**, **WebVTT**, and **ASS/SSA** subtitle parsers.
+  - Sync offset adjustment and clean tag stripping.
+- **Local-First Media Library** (`kv-library`)
+  - Recursive local folder scanning with zero cloud dependency.
+  - Search, video/audio filtering, favorites, recently played, and resume positions.
+- **Playlists & Queue** (`kv-playlist`)
+  - Collapsible Up Next queue drawer with multi-playlist support.
+  - Validated **M3U / M3U8** import & export with safe URL scheme filtering (`http`, `https`, `rtsp`, `rtmp`, `rtmps`).
+- **Modern Slint Interface** (`apps/kvplayer`)
+  - **Dark & Light themes** persisted across sessions.
+  - Compact sidebar navigation (**Play**, **Library**, **Playlists**, **Settings**).
+  - Dedicated audio-only playback view, subtitle overlay, media info overlay, and in-app status/error banner.
+- **Versioned Settings** (`kv-settings`)
+  - Backward-compatible JSON configuration with automatic defaults and migration.
 
 ---
 
-### 🔓 Transparent & Open Source
-💡 100% **free and open source** — with **no ads, no tracking, and no hidden agendas**.  
-The code is open for everyone to learn from, modify, and improve.
+## 🧱 Architecture
+
+KVPlayer 3.0 is organized as a modular Cargo workspace:
+
+```text
+KVPlayer/
+├── apps/
+│   └── kvplayer/          # Slint 1.9 UI shell & desktop/mobile entry point
+├── crates/
+│   ├── kv-core/           # Domain types, commands, events, errors, URL validation
+│   ├── kv-engine/         # FFmpeg + Rodio playback pipeline
+│   ├── kv-subtitle/       # SRT, WebVTT, ASS/SSA parsers & cue lookup
+│   ├── kv-playlist/       # Queue manager & validated M3U/M3U8 support
+│   ├── kv-library/        # Local media indexing, search, favorites, resume positions
+│   ├── kv-settings/       # Versioned preferences & Dark/Light theme config
+│   └── kv-platform/       # OS paths & platform integrations
+├── packaging/             # Windows, Linux, Snap, AppImage, Ubuntu Touch, macOS, Android
+├── .github/workflows/     # Automated multi-platform CI/CD release builds
+└── python version/        # Legacy Python/Kivy prototype (preserved for reference)
+```
 
 ---
 
-## 🖤 Sleek. Powerful. Professional.
+## ⌨️ Keyboard Shortcuts
 
-### 🎛️ Sleek, Minimalist Interface
-🖤 A modern **dark-themed UI** that stays out of your way.  
-Controls are **auto-hiding**, appearing only when needed — for a distraction-free experience.
-
----
-
-### ⚡ High-Performance Playback
-🔥 Powered by **FFmpeg** through **FFpyplayer**, featuring:  
-- **Hardware acceleration (`hw_accel`)**  
-- **Fast seeking (`fastseek`)**  
-- **Smooth decoding** even for 4K/8K and high-bitrate media
+| Key | Action |
+| :--- | :--- |
+| `Space` | Play / Pause |
+| `A` / `D` | Seek backward / forward 10 seconds |
+| `W` / `S` | Volume up / down 5% |
+| `M` | Toggle mute |
+| `F` | Toggle fullscreen |
+| `P` | Capture screenshot |
 
 ---
 
-### 🧭 Truly Cross-Platform
-🖥️ Runs **natively on Windows, macOS, and Linux** — all from a single **Python + Kivy** codebase.  
-One build. All platforms.
+## 🛠 Building & Packaging
 
----
+### Quick Start
 
-### 🔊 Multi-Audio Track Support
-🎧 Automatically detects all available **audio tracks** in your videos.  
-Seamlessly switch between **languages**, **commentaries**, or **alternate mixes**.
-
----
-
-### 🎮 Full Playback Control
-🎚️ Designed for precision and comfort:
-
-| 🔘 Control | 💡 Function |
-|:-----------|:-------------|
-| ▶️ | Play / Pause |
-| ⏩ | 10-Second Skip Forward / Backward |
-| 📊 | Responsive Seek Bar |
-| 🔊 | Volume Slider & Mute |
-| 🖥️ | Fullscreen Mode |
-
----
-
-### 📂 Versatile File Handling
-🗂️ Choose how you open your media:
-- **Drag & drop** files directly into the player  
-- Or use the **“Open File” dialog**, available both on the **welcome screen** and **during playback**
-
----
-
-## 🧩 Tech Stack
-
-| 🛠️ Component | 🚀 Purpose |
-|:-------------|:------------|
-| 🐍 **Python** | Core logic and scripting |
-| 🎨 **Kivy** | Cross-platform UI framework |
-| 🎥 **FFmpeg / FFpyplayer** | Decoding and playback engine |
-| 💻 **Platform Support** | Windows, macOS, Linux, Android |
-
----
-
-## 🚀 Getting Started (Running from Source)
-
-To run the player from the source code, you'll need Python 3.9+ and the required packages.
-
-**1. Clone the repository:**
 ```bash
-git clone https://github.com/rahulkuzur3/KVPlayer.git
-cd KVPlayer
+# Run pure-Rust unit tests (no FFmpeg or GUI libraries required)
+cargo test -p kv-core -p kv-subtitle -p kv-playlist -p kv-library -p kv-settings -p kv-platform
+
+# Build and run KVPlayer 3.0
+cargo run --release -p kvplayer
 ```
-2. Create a requirements.txt file:
-Create a file named requirements.txt in your project folder with the following content:
-```
-kivy
-ffpyplayer
-plyer
-pyinstaller
-```
-## 📦 Building an Executable
-This project is configured for easy packaging into a single executable file using PyInstaller. The KVPlayer.spec file is universal for Windows, macOS, and Linux.
-You must run the build command on the target operating system.
-Prerequisites:
- * Make sure you have an icon file in your project directory (icon.ico for Windows, icon.icns for macOS).
- * Ensure all dependencies from requirements.txt are installed.
-Build Command:
-Open a terminal in the project directory and run:
-```
-pyinstaller KVPlayer.spec
-```
-## The final, self-contained application will be located in the dist folder:
- * Windows: dist/KVPlayer.exe
- * macOS: dist/KVPlayer.app
- * Linux: dist/KVPlayer
-## 🛠️ Main Dependencies
-Kivy: For the cross-platform graphical user interface.
-FFpyplayer: A Kivy-compatible video/audio player backend using the powerful FFmpeg library.
-Plyer: For accessing native platform features like the file selection dialog.
-PyInstaller: For packaging the application into a standalone executable.
-Font Awesome: For the modern icons used in the UI.
+
+### Supported Release Targets
+
+Automated release builds are configured in [`.github/workflows/release.yml`](.github/workflows/release.yml) for native runners. Push a tag matching `v3.*` or trigger the workflow manually under **Actions → KVPlayer 3.0 Release Builds**.
+
+| Platform | Format | Manifest / Script |
+| :--- | :--- | :--- |
+| Windows 10/11 | `.exe` | `cargo build --release -p kvplayer` |
+| Windows 10/11 | `.msix` | [`packaging/windows/build_msix.ps1`](packaging/windows/build_msix.ps1) |
+| Linux | `.AppImage` | [`packaging/appimage/build_appimage.sh`](packaging/appimage/build_appimage.sh) |
+| Linux | `.snap` | [`packaging/snap/snapcraft.yaml`](packaging/snap/snapcraft.yaml) |
+| Ubuntu Touch | `.click` | [`packaging/ubuntu-touch/clickable.yaml`](packaging/ubuntu-touch/clickable.yaml) |
+| macOS | `.dmg` | [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh) |
+| Android | `.apk` / `.aab` | [`packaging/android/README.md`](packaging/android/README.md) |
+
+Full prerequisites are listed in [BUILD.md](BUILD.md).
+
+---
+
+## 🔒 Privacy
+
+KVPlayer is designed to be completely private and offline-first:
+
+- **No mandatory account**
+- **No telemetry or analytics**
+- **No advertisements or tracking**
+- **Local-only library indexing**
+- **Strict URL scheme validation** for external streams and imported M3U playlists
+
+Read the full [Privacy Policy](Privacy%20Policy.md).
+
+---
+
+## 🤝 Contributing & Changelog
+
+- Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Release notes — see [CHANGELOG.md](CHANGELOG.md).
 
 ## 📜 License
-This project is licensed under the MIT License - see the LICENSE.md file for details.
+
+MIT License © 2025 [Rahul Kuzur](https://github.com/rahulkuzur3) — see [LICENSE](LICENSE).

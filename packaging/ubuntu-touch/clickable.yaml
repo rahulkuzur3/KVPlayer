@@ -1,0 +1,13 @@
+clickable_minimum_required: 8.0.0
+builder: rust
+framework: ubuntu-sdk-20.04
+kill: kvplayer
+dependencies_target:
+  - libavcodec-dev
+  - libavformat-dev
+  - libavutil-dev
+  - libswscale-dev
+  - libswresample-dev
+  - libasound2-dev
+  - libfontconfig1-dev
+  - libxkbcommon-dev
