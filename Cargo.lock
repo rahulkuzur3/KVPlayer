@@ -2809,7 +2809,7 @@ dependencies = [
 
 [[package]]
 name = "kv-core"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "serde",
  "thiserror 2.0.18",
@@ -2817,7 +2817,7 @@ dependencies = [
 
 [[package]]
 name = "kv-engine"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "ffmpeg-next",
  "kv-core",
@@ -2825,8 +2825,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kv-ffi"
+version = "3.0.2"
+dependencies = [
+ "kv-core",
+ "kv-library",
+ "kv-platform",
+ "kv-playlist",
+ "kv-settings",
+ "kv-subtitle",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kv-library"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "kv-core",
  "serde",
@@ -2836,11 +2850,11 @@ dependencies = [
 
 [[package]]
 name = "kv-platform"
-version = "3.0.1"
+version = "3.0.2"
 
 [[package]]
 name = "kv-playlist"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "kv-core",
  "serde",
@@ -2850,7 +2864,7 @@ dependencies = [
 
 [[package]]
 name = "kv-settings"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -2859,14 +2873,14 @@ dependencies = [
 
 [[package]]
 name = "kv-subtitle"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "thiserror 2.0.18",
 ]
 
 [[package]]
 name = "kvplayer"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "android-activity 0.6.1",
  "kv-core",

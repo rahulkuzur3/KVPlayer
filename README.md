@@ -2,11 +2,11 @@
 
 <img src="icon.png" alt="KVPlayer Logo" width="96" height="96" />
 
-# KVPlayer 3.0
+# KVPlayer 3.0.2
 
 **A fast, lightweight, privacy-first, open-source cross-platform media player.**
 
-Built with **Rust**, **Slint**, and **FFmpeg** — designed for instant startup, smooth playback, clean design, and complete respect for your privacy.
+Powered by a **Rust Core** (`kv-core`, `kv-ffi`, `kv-engine`, `kv-subtitle`, `kv-playlist`, `kv-library`, `kv-settings`, `kv-platform`) with a **Flutter** UI (`apps/kvplayer_flutter`) — plus the companion **Slint 1.9** desktop/mobile shell (`apps/kvplayer`).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb?style=for-the-badge)](LICENSE)
 [![Built with Rust](https://img.shields.io/badge/Rust-2021-orange?style=for-the-badge&logo=rust)](Cargo.toml)

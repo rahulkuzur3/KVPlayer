@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.2 (Rust Core + Flutter Edition)
+
+### Architecture
+- Added **`crates/kv-ffi`**: C ABI shared library (`libkv_ffi.so` / `kv_ffi.dll` / `libkv_ffi.dylib`) with header `crates/kv-ffi/include/kv_ffi.h` exposing `kv-core`, `kv-subtitle`, `kv-playlist`, `kv-library`, `kv-settings`, and `kv-platform` to Flutter via `dart:ffi`.
+- Added **`apps/kvplayer_flutter/`**: New Flutter frontend powered by the Rust Core FFI bridge (`lib/core/rust_bridge.dart`) and `media_kit` hardware-accelerated playback.
+- Preserved the Slint companion app (`apps/kvplayer`) and unit-tested all 7 Rust core crates (15 passing tests).
+
+### UI/UX
+- **Separate Desktop Studio Shell** (`lib/ui/desktop_shell.dart`): Left navigation rail, top status header with Rust Core badge, cinema video stage, Up Next drawer, full transport deck, and 5-color accent picker.
+- **Separate Mobile Touch Shell** (`lib/ui/mobile_shell.dart`): Edge-to-edge player, tap-to-toggle overlay HUD, thumb-friendly playback controls, tall library cards, and Material 3 bottom navigation bar.
+
+### CI/CD
+- Added `.github/workflows/flutter-release.yml` building Linux x64, Windows x64, macOS, and Android APK (`arm64-v8a`) Flutter releases bundled with `kv-ffi`.
+
 ## 3.0.1
 
 ### UI/UX Redesign (Dedicated Desktop & Mobile Interfaces)
