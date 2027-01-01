@@ -1,0 +1,58 @@
+name: kvplayer
+base: core22
+version: '3.0.0'
+summary: Fast, lightweight, privacy-first cross-platform media player
+description: |
+  KVPlayer 3.0 is an open-source media player built with Rust, Slint, and FFmpeg.
+  Local-first, no accounts, no ads, no telemetry.
+grade: stable
+confinement: strict
+architectures:
+  - build-on: amd64
+
+apps:
+  kvplayer:
+    command: bin/kvplayer
+    plugs:
+      - desktop
+      - desktop-legacy
+      - wayland
+      - x11
+      - opengl
+      - audio-playback
+      - home
+      - removable-media
+      - network
+
+parts:
+  kvplayer:
+    plugin: rust
+    source: .
+    rust-path:
+      - apps/kvplayer
+    build-packages:
+      - clang
+      - libclang-dev
+      - pkg-config
+      - libasound2-dev
+      - libavcodec-dev
+      - libavformat-dev
+      - libavutil-dev
+      - libswscale-dev
+      - libswresample-dev
+      - libavfilter-dev
+      - libavdevice-dev
+      - libfontconfig1-dev
+      - libxkbcommon-dev
+      - libwayland-dev
+      - libgl1-mesa-dev
+    stage-packages:
+      - libasound2
+      - libavcodec58
+      - libavformat58
+      - libavutil56
+      - libswscale5
+      - libswresample3
+      - libfontconfig1
+      - libxkbcommon0
+      - libwayland-client0

@@ -1,0 +1,13 @@
+[package]
+name = "kv-library"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Local-first media library indexing, search, favorites, and resume positions for KVPlayer 3.0"
+
+[dependencies]
+kv-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

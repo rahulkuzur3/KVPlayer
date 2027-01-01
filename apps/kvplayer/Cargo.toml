@@ -1,0 +1,25 @@
+[package]
+name = "kvplayer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "KVPlayer 3.0 — Fast, lightweight, privacy-first cross-platform media player"
+
+[[bin]]
+name = "kvplayer"
+path = "src/main.rs"
+
+[dependencies]
+kv-core.workspace = true
+kv-subtitle.workspace = true
+kv-playlist.workspace = true
+kv-library.workspace = true
+kv-settings.workspace = true
+kv-platform.workspace = true
+kv-engine.workspace = true
+slint.workspace = true
+rfd.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true

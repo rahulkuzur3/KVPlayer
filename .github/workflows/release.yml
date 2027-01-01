@@ -1,0 +1,148 @@
+name: KVPlayer 3.0 Release Builds
+
+on:
+  push:
+    tags:
+      - 'v3.*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-core:
+    name: Pure-Rust Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          cargo test -p kv-core -p kv-subtitle -p kv-playlist -p kv-library -p kv-settings -p kv-platform
+
+  linux-appimage:
+    name: Linux AppImage
+    needs: test-core
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev pkg-config \
+            libasound2-dev libavcodec-dev libavformat-dev libavutil-dev \
+            libswscale-dev libswresample-dev libavfilter-dev libavdevice-dev \
+            libfontconfig1-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev file
+      - name: Install appimagetool
+        run: |
+          curl -fsSL -o /usr/local/bin/appimagetool \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /usr/local/bin/appimagetool
+      - name: Build AppImage
+        run: bash packaging/appimage/build_appimage.sh 3.0.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvplayer-linux-appimage
+          path: dist/*.AppImage
+
+  linux-snap:
+    name: Linux Snap
+    needs: test-core
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy snapcraft manifest
+        run: cp packaging/snap/snapcraft.yaml snapcraft.yaml
+      - uses: snapcore/action-build@v1
+        id: build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvplayer-linux-snap
+          path: ${{ steps.build.outputs.snap }}
+
+  ubuntu-touch-click:
+    name: Ubuntu Touch Click
+    needs: test-core
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Clickable project files
+        run: |
+          cp packaging/ubuntu-touch/clickable.yaml .
+          cp packaging/ubuntu-touch/manifest.json.in .
+          cp packaging/ubuntu-touch/kvplayer.apparmor .
+          cp packaging/ubuntu-touch/kvplayer.desktop .
+      - name: Install clickable
+        run: pip3 install --user clickable-ut
+      - name: Build click package (arm64)
+        run: clickable build --arch arm64 --skip-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvplayer-ubuntu-touch-click
+          path: build/**/*.click
+
+  windows-exe-msix:
+    name: Windows EXE & MSIX
+    needs: test-core
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Setup vcpkg FFmpeg
+        uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgGitCommitId: HEAD
+      - name: Install FFmpeg via vcpkg
+        run: vcpkg install ffmpeg:x64-windows
+      - name: Build release EXE
+        env:
+          FFMPEG_DIR: ${{ github.workspace }}\vcpkg\installed\x64-windows
+        run: cargo build --release -p kvplayer
+      - name: Package portable EXE zip
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\release\kvplayer.exe dist\KVPlayer-3.0.0-x64.exe
+      - name: Package MSIX
+        run: pwsh packaging/windows/build_msix.ps1 -Version 3.0.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvplayer-windows
+          path: |
+            dist/*.exe
+            dist/*.msix
+
+  macos-dmg:
+    name: macOS DMG
+    needs: test-core
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install FFmpeg & pkg-config
+        run: brew install ffmpeg pkg-config
+      - name: Build DMG
+        run: bash packaging/macos/build_dmg.sh 3.0.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvplayer-macos-dmg
+          path: dist/*.dmg
+
+  android-apk:
+    name: Android APK
+    needs: test-core
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Setup Android SDK & NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+      - name: Notice
+        run: |
+          echo "Provide prebuilt arm64 FFmpeg libs via FFMPEG_DIR secret/step to complete APK linking."
+          echo "See packaging/android/README.md for exact setup."
