@@ -103,8 +103,8 @@ jobs:
           APP_DIR="$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -n 1)"
           mkdir -p "$APP_DIR/Contents/Frameworks"
           cp ../../target/release/libkv_ffi.dylib "$APP_DIR/Contents/Frameworks/"
-          mkdir -p ../../dist
-          (cd build/macos/Build/Products/Release && zip -r -y ../../../../dist/KVPlayer-3.0.2-flutter-macos.zip "$(basename "$APP_DIR")")
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          (cd build/macos/Build/Products/Release && zip -r -y "$GITHUB_WORKSPACE/dist/KVPlayer-3.0.2-flutter-macos.zip" "$(basename "$APP_DIR")")
       - uses: actions/upload-artifact@v4
         with:
           name: kvplayer-flutter-macos
@@ -145,6 +145,31 @@ jobs:
         working-directory: apps/kvplayer_flutter
         run: |
           flutter create . --platforms=android --org com.rahulkuzur --project-name kvplayer_flutter
+          # Ensure transitive Android plugins (e.g. file_picker) compile against SDK 36
+          for gf in android/build.gradle.kts android/build.gradle; do
+            if [ -f "$gf" ]; then
+              if [[ "$gf" == *.kts ]]; then
+                cat >> "$gf" << 'EOF'
+subprojects {
+    afterEvaluate {
+        extensions.findByType<com.android.build.gradle.BaseExtension>()?.compileSdkVersion(36)
+    }
+}
+EOF
+              else
+                cat >> "$gf" << 'EOF'
+subprojects {
+    afterEvaluate { project ->
+        if (project.hasProperty("android")) {
+            project.android { compileSdkVersion 36 }
+        }
+    }
+}
+EOF
+              fi
+              break
+            fi
+          done
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           cp ../../target/aarch64-linux-android/release/libkv_ffi.so android/app/src/main/jniLibs/arm64-v8a/
           flutter pub get
