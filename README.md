@@ -22,15 +22,15 @@ Powered by a **Rust Core** (`kv-core`, `kv-ffi`, `kv-engine`, `kv-subtitle`, `kv
 
 ---
 
-## 📦 Downloads
+## 📦 Downloads (v3.0.2 — Rust Core + Flutter)
 
-| Platform | Store / Direct Download |
-| :--- | :--- |
-| **Windows 10/11** | [Microsoft Store](https://apps.microsoft.com/detail/9p2z4w2cc734) · [Portable ZIP](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/KVPlayer-3.0.1-windows-x64-portable.zip) · [EXE](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/KVPlayer-3.0.1-x64.exe) · [MSIX](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/KVPlayer-3.0.1-x64.msix) |
-| **Linux** | [Snapcraft Store](https://snapcraft.io/kvplayer) (`sudo snap install kvplayer`) · [AppImage (x86_64)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/KVPlayer-3.0.1-x86_64.AppImage) · [Snap (.snap)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/kvplayer_3.0.1_amd64.snap) |
-| **macOS** | [DMG](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/KVPlayer-3.0.1-macos.dmg) |
-| **Ubuntu Touch** | [Click (.click arm64)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/kvplayer.rahulkuzur_3.0.1_arm64.click) |
-| **Android** | [APK (.apk arm64-v8a)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/KVPlayer-3.0.1-arm64-v8a.apk) |
+| Platform | Flutter + Rust Core (`v3.0.2`) | Store / Slint Companion |
+| :--- | :--- | :--- |
+| **Windows 10/11** | [Flutter ZIP (`+ kv_ffi.dll`)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.2/KVPlayer-3.0.2-flutter-windows-x64.zip) | [Microsoft Store](https://apps.microsoft.com/detail/9p2z4w2cc734) · [v3.0.2 Releases](https://github.com/rahulkuzur3/KVPlayer/releases/tag/v3.0.2) |
+| **Linux (x64)** | [Flutter `.tar.gz` (`+ libkv_ffi.so`)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.2/KVPlayer-3.0.2-flutter-linux-x64.tar.gz) | [Snapcraft Store](https://snapcraft.io/kvplayer) (`sudo snap install kvplayer`) |
+| **macOS** | [Flutter `.zip` (`+ libkv_ffi.dylib`)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.2/KVPlayer-3.0.2-flutter-macos.zip) | [v3.0.2 Releases](https://github.com/rahulkuzur3/KVPlayer/releases/tag/v3.0.2) |
+| **Android (`arm64-v8a`)** | [Flutter APK (`+ libkv_ffi.so`)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.2/KVPlayer-3.0.2-flutter-arm64-v8a.apk) | [v3.0.1 Slint APK](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/KVPlayer-3.0.1-arm64-v8a.apk) |
+| **Ubuntu Touch (`arm64`)** | — | [v3.0.1 Click (`.click`)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.1/kvplayer.rahulkuzur_3.0.1_arm64.click) |
 
 🌐 Official website: [https://kvplayer.kuzur.uk](https://kvplayer.kuzur.uk)
 
