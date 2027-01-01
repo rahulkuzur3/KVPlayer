@@ -146,30 +146,11 @@ jobs:
         run: |
           flutter create . --platforms=android --org com.rahulkuzur --project-name kvplayer_flutter
           # Ensure transitive Android plugins (e.g. file_picker) compile against SDK 36
-          for gf in android/build.gradle.kts android/build.gradle; do
-            if [ -f "$gf" ]; then
-              if [[ "$gf" == *.kts ]]; then
-                cat >> "$gf" << 'EOF'
-subprojects {
-    afterEvaluate {
-        extensions.findByType<com.android.build.gradle.BaseExtension>()?.compileSdkVersion(36)
-    }
-}
-EOF
-              else
-                cat >> "$gf" << 'EOF'
-subprojects {
-    afterEvaluate { project ->
-        if (project.hasProperty("android")) {
-            project.android { compileSdkVersion 36 }
-        }
-    }
-}
-EOF
-              fi
-              break
-            fi
-          done
+          if [ -f android/build.gradle.kts ]; then
+            printf '\nsubprojects {\n    afterEvaluate {\n        extensions.findByType<com.android.build.gradle.BaseExtension>()?.compileSdkVersion(36)\n    }\n}\n' >> android/build.gradle.kts
+          elif [ -f android/build.gradle ]; then
+            printf '\nsubprojects {\n    afterEvaluate { project ->\n        if (project.hasProperty("android")) {\n            project.android { compileSdkVersion 36 }\n        }\n    }\n}\n' >> android/build.gradle
+          fi
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           cp ../../target/aarch64-linux-android/release/libkv_ffi.so android/app/src/main/jniLibs/arm64-v8a/
           flutter pub get
