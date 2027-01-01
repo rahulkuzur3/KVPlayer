@@ -1,5 +1,5 @@
 name: kvplayer
-base: core22
+base: core24
 version: '3.0.0'
 summary: Fast, lightweight, privacy-first cross-platform media player
 description: |
@@ -7,8 +7,8 @@ description: |
   Local-first, no accounts, no ads, no telemetry.
 grade: stable
 confinement: strict
-architectures:
-  - build-on: amd64
+platforms:
+  amd64:
 
 apps:
   kvplayer:
@@ -47,12 +47,12 @@ parts:
       - libwayland-dev
       - libgl1-mesa-dev
     stage-packages:
-      - libasound2
-      - libavcodec58
-      - libavformat58
-      - libavutil56
-      - libswscale5
-      - libswresample3
+      - libasound2t64
+      - libavcodec60
+      - libavformat60
+      - libavutil58
+      - libswscale7
+      - libswresample4
       - libfontconfig1
       - libxkbcommon0
       - libwayland-client0

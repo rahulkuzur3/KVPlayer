@@ -20,6 +20,21 @@ Get-ChildItem -Path $BinDir -Filter "*.dll" -ErrorAction SilentlyContinue | ForE
     Copy-Item $_.FullName "$StageDir\" -Force
 }
 
+$MakeAppx = Get-Command makeappx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+if (-not $MakeAppx) {
+    $Found = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "makeappx.exe" -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match "\\x64\\" } |
+        Sort-Object FullName -Descending |
+        Select-Object -First 1
+    if ($Found) {
+        $MakeAppx = $Found.FullName
+    }
+}
+
+if (-not $MakeAppx) {
+    throw "makeappx.exe not found. Install the Windows 10/11 SDK."
+}
+
 $OutMsix = "$DistDir\KVPlayer-$Version-x64.msix"
-makeappx pack /d $StageDir /p $OutMsix /o
+& $MakeAppx pack /d $StageDir /p $OutMsix /o
 Write-Host "Built $OutMsix (sign with signtool before Microsoft Store upload)"

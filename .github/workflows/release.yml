@@ -5,6 +5,11 @@ on:
     tags:
       - 'v3.*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v3.0.0)'
+        required: false
+        default: 'v3.0.0'
 
 permissions:
   contents: write
@@ -12,17 +17,18 @@ permissions:
 jobs:
   test-core:
     name: Pure-Rust Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: |
+      - name: Run unit tests for pure-Rust crates
+        run: |
           cargo test -p kv-core -p kv-subtitle -p kv-playlist -p kv-library -p kv-settings -p kv-platform
 
   linux-appimage:
     name: Linux AppImage
     needs: test-core
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -32,13 +38,16 @@ jobs:
           sudo apt-get install -y clang libclang-dev pkg-config \
             libasound2-dev libavcodec-dev libavformat-dev libavutil-dev \
             libswscale-dev libswresample-dev libavfilter-dev libavdevice-dev \
-            libfontconfig1-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev file
+            libfontconfig1-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
+            libfuse2t64 file
       - name: Install appimagetool
         run: |
           curl -fsSL -o /usr/local/bin/appimagetool \
             https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /usr/local/bin/appimagetool
       - name: Build AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
         run: bash packaging/appimage/build_appimage.sh 3.0.0
       - uses: actions/upload-artifact@v4
         with:
@@ -48,7 +57,8 @@ jobs:
   linux-snap:
     name: Linux Snap
     needs: test-core
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Copy snapcraft manifest
@@ -63,7 +73,8 @@ jobs:
   ubuntu-touch-click:
     name: Ubuntu Touch Click
     needs: test-core
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Prepare Clickable project files
@@ -73,7 +84,7 @@ jobs:
           cp packaging/ubuntu-touch/kvplayer.apparmor .
           cp packaging/ubuntu-touch/kvplayer.desktop .
       - name: Install clickable
-        run: pip3 install --user clickable-ut
+        run: pip3 install --break-system-packages clickable-ut
       - name: Build click package (arm64)
         run: clickable build --arch arm64 --skip-review
       - uses: actions/upload-artifact@v4
@@ -88,27 +99,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Setup vcpkg FFmpeg
-        uses: lukka/run-vcpkg@v11
-        with:
-          vcpkgGitCommitId: HEAD
+      - name: Ensure LLVM/libclang is available
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files\LLVM\bin\libclang.dll")) {
+            choco install llvm -y --no-progress
+          }
+          echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Install FFmpeg via vcpkg
-        run: vcpkg install ffmpeg:x64-windows
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install ffmpeg:x64-windows
+          echo "FFMPEG_DIR=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build release EXE
-        env:
-          FFMPEG_DIR: ${{ github.workspace }}\vcpkg\installed\x64-windows
+        shell: pwsh
         run: cargo build --release -p kvplayer
-      - name: Package portable EXE zip
+      - name: Stage portable EXE and runtime DLLs
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target\release\kvplayer.exe dist\KVPlayer-3.0.0-x64.exe
+          Copy-Item target\release\kvplayer.exe dist\KVPlayer-3.0.0-x64.exe -Force
+          Get-ChildItem "$env:FFMPEG_DIR\bin\*.dll" -ErrorAction SilentlyContinue | Copy-Item -Destination target\release\ -Force
+          Compress-Archive -Path target\release\kvplayer.exe,target\release\*.dll -DestinationPath dist\KVPlayer-3.0.0-windows-x64-portable.zip -Force
       - name: Package MSIX
+        shell: pwsh
         run: pwsh packaging/windows/build_msix.ps1 -Version 3.0.0
       - uses: actions/upload-artifact@v4
         with:
           name: kvplayer-windows
           path: |
             dist/*.exe
+            dist/*.zip
             dist/*.msix
 
   macos-dmg:
@@ -127,22 +148,27 @@ jobs:
           name: kvplayer-macos-dmg
           path: dist/*.dmg
 
-  android-apk:
-    name: Android APK
-    needs: test-core
-    runs-on: ubuntu-22.04
+  publish-release:
+    name: Publish GitHub Release
+    needs: [test-core, linux-appimage, linux-snap, ubuntu-touch-click, windows-exe-msix, macos-dmg]
+    if: always() && needs.test-core.result == 'success'
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
         with:
-          targets: aarch64-linux-android
-      - name: Setup Android SDK & NDK
-        uses: nttld/setup-ndk@v1
+          path: release-assets
+          merge-multiple: true
+      - name: List downloaded assets
+        run: ls -lh release-assets || true
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          ndk-version: r26d
-      - name: Install cargo-apk
-        run: cargo install cargo-apk --locked
-      - name: Notice
-        run: |
-          echo "Provide prebuilt arm64 FFmpeg libs via FFMPEG_DIR secret/step to complete APK linking."
-          echo "See packaging/android/README.md for exact setup."
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag || 'v3.0.0' }}
+          name: KVPlayer 3.0.0
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -12,6 +12,7 @@ use kv_settings::{AppSettings, ThemeMode};
 use kv_subtitle::SubtitleTrack;
 use rfd::FileDialog;
 use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel, Weak};
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -140,7 +141,7 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     let engine = match PlaybackEngine::new(engine_cfg, observer) {
-        Ok(eng) => Arc::new(Mutex::new(eng)),
+        Ok(eng) => Rc::new(RefCell::new(eng)),
         Err(e) => {
             ui.set_status_banner(format!("Engine init error: {e}").into());
             return ui.run();
@@ -174,7 +175,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 ui.set_status_banner("".into());
                 refresh_queue_ui(&ui, &playlist.lock().unwrap());
             }
-            engine.lock().unwrap().open(item.source);
+            engine.borrow_mut().open(item.source);
         }
     };
 
@@ -253,7 +254,7 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let engine = engine.clone();
         ui.on_play_pause_clicked(move || {
-            engine.lock().unwrap().toggle_play_pause();
+            engine.borrow().toggle_play_pause();
         });
     }
 
@@ -261,7 +262,7 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let engine = engine.clone();
         ui.on_stop_clicked(move || {
-            engine.lock().unwrap().stop();
+            engine.borrow_mut().stop();
         });
     }
 
@@ -291,19 +292,19 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let engine = engine.clone();
         ui.on_skip_back_clicked(move || {
-            engine.lock().unwrap().seek(SeekRequest::Relative(-10.0));
+            engine.borrow().seek(SeekRequest::Relative(-10.0));
         });
     }
     {
         let engine = engine.clone();
         ui.on_skip_forward_clicked(move || {
-            engine.lock().unwrap().seek(SeekRequest::Relative(10.0));
+            engine.borrow().seek(SeekRequest::Relative(10.0));
         });
     }
     {
         let engine = engine.clone();
         ui.on_frame_step_clicked(move || {
-            engine.lock().unwrap().step_frame();
+            engine.borrow().step_frame();
         });
     }
 
@@ -316,8 +317,7 @@ fn main() -> Result<(), slint::PlatformError> {
             if last.elapsed() > Duration::from_millis(80) {
                 *last = Instant::now();
                 engine
-                    .lock()
-                    .unwrap()
+                    .borrow()
                     .seek(SeekRequest::Absolute(progress as f64));
             }
         });
@@ -327,14 +327,14 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let engine = engine.clone();
         ui.on_volume_changed(move |v| {
-            engine.lock().unwrap().set_volume(v);
+            engine.borrow().set_volume(v);
         });
     }
     {
         let engine = engine.clone();
         let ui_weak = ui.as_weak();
         ui.on_mute_clicked(move || {
-            let muted = engine.lock().unwrap().toggle_mute();
+            let muted = engine.borrow().toggle_mute();
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_is_muted(muted);
             }
@@ -350,7 +350,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let mut idx = speed_idx.lock().unwrap();
             *idx = (*idx + 1) % SPEED_STEPS.len();
             let spd = SPEED_STEPS[*idx];
-            engine.lock().unwrap().set_speed(spd);
+            engine.borrow().set_speed(spd);
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_speed_label(format!("{spd:.2}×").into());
             }
@@ -374,7 +374,7 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let engine = engine.clone();
         ui.on_rotate_clicked(move || {
-            engine.lock().unwrap().rotate_cw();
+            engine.borrow().rotate_cw();
         });
     }
 
@@ -387,7 +387,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 .map(|d| d.as_secs())
                 .unwrap_or(0);
             let out = screenshots_dir().join(format!("kvplayer-{ts}.ppm"));
-            engine.lock().unwrap().request_screenshot(out);
+            engine.borrow().request_screenshot(out);
         });
     }
 
@@ -478,31 +478,31 @@ fn main() -> Result<(), slint::PlatformError> {
             };
             match key.as_str() {
                 " " => {
-                    engine.lock().unwrap().toggle_play_pause();
+                    engine.borrow().toggle_play_pause();
                     true
                 }
                 "d" | "D" => {
-                    engine.lock().unwrap().seek(SeekRequest::Relative(10.0));
+                    engine.borrow().seek(SeekRequest::Relative(10.0));
                     true
                 }
                 "a" | "A" => {
-                    engine.lock().unwrap().seek(SeekRequest::Relative(-10.0));
+                    engine.borrow().seek(SeekRequest::Relative(-10.0));
                     true
                 }
                 "w" | "W" => {
                     let v = (ui.get_volume() + 0.05).min(1.0);
                     ui.set_volume(v);
-                    engine.lock().unwrap().set_volume(v);
+                    engine.borrow().set_volume(v);
                     true
                 }
                 "s" | "S" => {
                     let v = (ui.get_volume() - 0.05).max(0.0);
                     ui.set_volume(v);
-                    engine.lock().unwrap().set_volume(v);
+                    engine.borrow().set_volume(v);
                     true
                 }
                 "m" | "M" => {
-                    let muted = engine.lock().unwrap().toggle_mute();
+                    let muted = engine.borrow().toggle_mute();
                     ui.set_is_muted(muted);
                     true
                 }
@@ -517,7 +517,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         .map(|d| d.as_secs())
                         .unwrap_or(0);
                     let out = screenshots_dir().join(format!("kvplayer-{ts}.ppm"));
-                    engine.lock().unwrap().request_screenshot(out);
+                    engine.borrow().request_screenshot(out);
                     true
                 }
                 _ => false,

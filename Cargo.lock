@@ -2760,13 +2760,74 @@ dependencies = [
 ]
 
 [[package]]
-name = "kvplayer"
-version = "0.1.0"
+name = "kv-core"
+version = "3.0.0"
+dependencies = [
+ "serde",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "kv-engine"
+version = "3.0.0"
 dependencies = [
  "ffmpeg-next",
- "lazy_static",
- "rfd",
+ "kv-core",
  "rodio",
+]
+
+[[package]]
+name = "kv-library"
+version = "3.0.0"
+dependencies = [
+ "kv-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "kv-platform"
+version = "3.0.0"
+
+[[package]]
+name = "kv-playlist"
+version = "3.0.0"
+dependencies = [
+ "kv-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "kv-settings"
+version = "3.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "kv-subtitle"
+version = "3.0.0"
+dependencies = [
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "kvplayer"
+version = "3.0.0"
+dependencies = [
+ "kv-core",
+ "kv-engine",
+ "kv-library",
+ "kv-platform",
+ "kv-playlist",
+ "kv-settings",
+ "kv-subtitle",
+ "rfd",
  "slint",
  "slint-build",
 ]

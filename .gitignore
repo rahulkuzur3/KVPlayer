@@ -1,0 +1,12 @@
+/target/
+/dist/
+/build/
+*.AppImage
+*.snap
+*.click
+*.msix
+*.dmg
+*.apk
+*.aab
+.DS_Store
+Thumbs.db
