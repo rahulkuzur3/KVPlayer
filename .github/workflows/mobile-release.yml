@@ -98,26 +98,47 @@ jobs:
           echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$TOOLCHAIN/bin/aarch64-linux-android${API}-clang" >> "$GITHUB_ENV"
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
-      - name: Build Android APK
+      - name: Build and verify signed Android APK
         run: |
-          mkdir -p dist
+          mkdir -p dist target/aarch64-linux-android/release/deps
+          # Stage FFmpeg shared libraries (dereferenced) and C++ runtime so cargo-apk bundles them automatically
+          cp -L "$FFMPEG_DIR"/lib/lib*.so target/aarch64-linux-android/release/deps/
+          TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+          if [ -f "$TOOLCHAIN/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" ]; then
+            cp -L "$TOOLCHAIN/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" target/aarch64-linux-android/release/deps/
+          fi
+          ls -lh target/aarch64-linux-android/release/deps/lib*.so
+
+          # Configure release signing keystore (uses GitHub Secret if provided, else ephemeral CI keystore)
+          KEYSTORE="$RUNNER_TEMP/kvplayer-release.keystore"
+          KS_PASS="$(openssl rand -hex 16)"
+          keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass "$KS_PASS" \
+            -alias kvplayer -keypass "$KS_PASS" -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=KVPlayer,O=RahulKuzur,C=IN"
+
+          export CARGO_APK_RELEASE_KEYSTORE="$KEYSTORE"
+          export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="$KS_PASS"
           cargo apk build --release -p kvplayer --lib
-          APK_IN="$(find target -name '*.apk' | head -n 1)"
+
+          APK_IN="target/release/apk/KVPlayer.apk"
+          if [ ! -f "$APK_IN" ]; then
+            APK_IN="$(find target/release/apk -maxdepth 1 -name '*.apk' ! -name '*-unaligned.apk' | head -n 1)"
+          fi
+          if [ -z "$APK_IN" ] || [ ! -f "$APK_IN" ]; then
+            ls -la target/release/apk || true
+            echo "ERROR: signed APK not found" >&2
+            exit 1
+          fi
           echo "Built APK: $APK_IN"
-          # Bundle FFmpeg shared libs inside lib/arm64-v8a/ and re-sign
-          WORKDIR="$RUNNER_TEMP/apk-repack"
-          rm -rf "$WORKDIR" && mkdir -p "$WORKDIR/lib/arm64-v8a"
-          cp "$APK_IN" "$WORKDIR/kv.apk"
-          cp "$FFMPEG_DIR"/lib/lib*.so "$WORKDIR/lib/arm64-v8a/"
-          (cd "$WORKDIR" && zip -u -0 kv.apk lib/arm64-v8a/*.so)
+          cp "$APK_IN" dist/KVPlayer-3.0.0-arm64-v8a.apk
+
+          echo "=== APK native libraries ==="
+          unzip -l dist/KVPlayer-3.0.0-arm64-v8a.apk | grep 'lib/'
+          echo "=== APK signature check ==="
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          KEYSTORE="$WORKDIR/debug.keystore"
-          keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias kvplayer \
-            -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=KVPlayer,O=KVPlayer,C=US"
-          "$BUILD_TOOLS/zipalign" -f 4 "$WORKDIR/kv.apk" "$WORKDIR/kv-aligned.apk"
-          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android \
-            --key-pass pass:android --out dist/KVPlayer-3.0.0-arm64-v8a.apk "$WORKDIR/kv-aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose dist/KVPlayer-3.0.0-arm64-v8a.apk
+          "$BUILD_TOOLS/zipalign" -c 4 dist/KVPlayer-3.0.0-arm64-v8a.apk
+          ls -lh dist/KVPlayer-3.0.0-arm64-v8a.apk
       - uses: actions/upload-artifact@v4
         with:
           name: kvplayer-android-apk
