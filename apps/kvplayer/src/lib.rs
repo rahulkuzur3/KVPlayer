@@ -195,6 +195,7 @@ pub fn run_app() -> Result<(), slint::PlatformError> {
         ui.on_open_file_clicked(move || {
             #[cfg(not(target_os = "android"))]
             {
+                let _ = &ui_weak;
                 let mut exts: Vec<&str> = Vec::new();
                 exts.extend_from_slice(VIDEO_EXTENSIONS);
                 exts.extend_from_slice(AUDIO_EXTENSIONS);
@@ -213,7 +214,6 @@ pub fn run_app() -> Result<(), slint::PlatformError> {
                 }
             }
         });
-        let _ = &ui_weak;
     }
 
     // Open external subtitle
