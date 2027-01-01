@@ -13,9 +13,26 @@ Built with **Rust**, **Slint**, and **FFmpeg** — designed for instant startup,
 [![UI: Slint](https://img.shields.io/badge/UI-Slint%201.9-16a34a?style=for-the-badge)](apps/kvplayer/ui/app_window.slint)
 [![Engine: FFmpeg](https://img.shields.io/badge/Engine-FFmpeg-red?style=for-the-badge&logo=ffmpeg)](crates/kv-engine/src/lib.rs)
 
-[Features](#-features) · [Architecture](#-architecture) · [Keyboard Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [Build & Package](#-building--packaging) · [Privacy](#-privacy)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Get%20KV%20Player-0078D4?style=for-the-badge&logo=microsoft)](https://apps.microsoft.com/detail/9p2z4w2cc734)
+[![Snapcraft](https://img.shields.io/badge/Snapcraft-sudo%20snap%20install%20kvplayer-82BEA0?style=for-the-badge&logo=snapcraft)](https://snapcraft.io/kvplayer)
+
+[Downloads](#-downloads) · [Features](#-features) · [Architecture](#-architecture) · [Keyboard Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [Build & Package](#-building--packaging) · [Privacy](#-privacy)
 
 </div>
+
+---
+
+## 📦 Downloads
+
+| Platform | Store / Direct Download |
+| :--- | :--- |
+| **Windows 10/11** | [Microsoft Store](https://apps.microsoft.com/detail/9p2z4w2cc734) · [Portable ZIP](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-windows-x64-portable.zip) · [EXE](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-x64.exe) · [MSIX](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-x64.msix) |
+| **Linux** | [Snapcraft Store](https://snapcraft.io/kvplayer) (`sudo snap install kvplayer`) · [AppImage (x86_64)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-x86_64.AppImage) · [Snap (.snap)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/kvplayer_3.0.0_amd64.snap) |
+| **macOS** | [DMG](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-macos.dmg) |
+| **Ubuntu Touch** | [All v3.0.0 Releases](https://github.com/rahulkuzur3/KVPlayer/releases/tag/v3.0.0) (`.click` arm64) |
+| **Android** | [All v3.0.0 Releases](https://github.com/rahulkuzur3/KVPlayer/releases/tag/v3.0.0) (`.apk` arm64) |
+
+🌐 Official website: [https://kvplayer.site](https://kvplayer.site)
 
 ---
 

@@ -1,0 +1,140 @@
+name: KVPlayer 3.0 Mobile Builds (.click & .apk)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to attach assets to'
+        required: false
+        default: 'v3.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  ubuntu-touch-click:
+    name: Ubuntu Touch Click (arm64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install native arm64 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev pkg-config dpkg-dev \
+            libasound2-dev libavcodec-dev libavformat-dev libavutil-dev \
+            libswscale-dev libswresample-dev libavfilter-dev libavdevice-dev \
+            libfontconfig1-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+      - name: Build .click package
+        run: bash packaging/ubuntu-touch/build_click.sh 3.0.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvplayer-ubuntu-touch-click
+          path: dist/*.click
+
+  android-apk:
+    name: Android APK (arm64-v8a)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev pkg-config nasm yasm make curl xz-utils zip unzip
+      - name: Setup Android NDK r26d
+        uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r26d
+          add-to-path: false
+      - name: Cross-compile FFmpeg 8.1 (arm64-v8a)
+        env:
+          NDK: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          API=26
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          PREFIX="$RUNNER_TEMP/ffmpeg-android"
+          mkdir -p "$RUNNER_TEMP/ffbuild" "$PREFIX"
+          curl -fsSL https://ffmpeg.org/releases/ffmpeg-8.1.tar.xz -o "$RUNNER_TEMP/ffmpeg.tar.xz"
+          tar -xf "$RUNNER_TEMP/ffmpeg.tar.xz" -C "$RUNNER_TEMP/ffbuild" --strip-components=1
+          cd "$RUNNER_TEMP/ffbuild"
+          ./configure \
+            --prefix="$PREFIX" \
+            --enable-cross-compile \
+            --target-os=android \
+            --arch=aarch64 \
+            --sysroot="$TOOLCHAIN/sysroot" \
+            --cc="$TOOLCHAIN/bin/aarch64-linux-android${API}-clang" \
+            --cxx="$TOOLCHAIN/bin/aarch64-linux-android${API}-clang++" \
+            --ar="$TOOLCHAIN/bin/llvm-ar" \
+            --nm="$TOOLCHAIN/bin/llvm-nm" \
+            --ranlib="$TOOLCHAIN/bin/llvm-ranlib" \
+            --strip="$TOOLCHAIN/bin/llvm-strip" \
+            --enable-shared \
+            --disable-static \
+            --disable-doc \
+            --disable-programs \
+            --disable-avdevice \
+            --disable-symver \
+            --disable-vulkan \
+            --extra-cflags="-O2 -fPIC" \
+            --extra-ldflags="-Wl,-rpath-link=$TOOLCHAIN/sysroot/usr/lib/aarch64-linux-android/$API"
+          make -j"$(nproc)"
+          make install
+          echo "FFMPEG_DIR=$PREFIX" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_ALLOW_CROSS=1" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS=--target=aarch64-linux-android${API} --sysroot=$TOOLCHAIN/sysroot" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$TOOLCHAIN/bin/aarch64-linux-android${API}-clang" >> "$GITHUB_ENV"
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+      - name: Build Android APK
+        run: |
+          mkdir -p dist
+          cargo apk build --release -p kvplayer --lib
+          APK_IN="$(find target -name '*.apk' | head -n 1)"
+          echo "Built APK: $APK_IN"
+          # Bundle FFmpeg shared libs inside lib/arm64-v8a/ and re-sign
+          WORKDIR="$RUNNER_TEMP/apk-repack"
+          rm -rf "$WORKDIR" && mkdir -p "$WORKDIR/lib/arm64-v8a"
+          cp "$APK_IN" "$WORKDIR/kv.apk"
+          cp "$FFMPEG_DIR"/lib/lib*.so "$WORKDIR/lib/arm64-v8a/"
+          (cd "$WORKDIR" && zip -u -0 kv.apk lib/arm64-v8a/*.so)
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          KEYSTORE="$WORKDIR/debug.keystore"
+          keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias kvplayer \
+            -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=KVPlayer,O=KVPlayer,C=US"
+          "$BUILD_TOOLS/zipalign" -f 4 "$WORKDIR/kv.apk" "$WORKDIR/kv-aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android \
+            --key-pass pass:android --out dist/KVPlayer-3.0.0-arm64-v8a.apk "$WORKDIR/kv-aligned.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kvplayer-android-apk
+          path: dist/*.apk
+
+  publish-mobile-assets:
+    name: Upload .click & .apk to Release
+    needs: [ubuntu-touch-click, android-apk]
+    if: always() && (needs.ubuntu-touch-click.result == 'success' || needs.android-apk.result == 'success')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download built mobile artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: mobile-assets
+          merge-multiple: true
+      - name: List assets
+        run: ls -lh mobile-assets
+      - name: Attach assets to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || 'v3.0.0' }}
+          files: mobile-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
