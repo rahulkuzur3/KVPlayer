@@ -145,7 +145,7 @@ pub fn run_app() -> Result<(), slint::PlatformError> {
         ui.set_volume(s.default_volume);
         let idx = ACCENT_PALETTE
             .iter()
-            .position(|(_, hex)| hex.eq_ignore_ascii_case(&s.accent_hex))
+            .position(|(_, _, _, hex)| hex.eq_ignore_ascii_case(&s.accent_hex))
             .unwrap_or(0);
         let (r, g, b, _) = ACCENT_PALETTE[idx];
         ui.set_accent_index(idx as i32);
