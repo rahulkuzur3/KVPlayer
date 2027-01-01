@@ -83,7 +83,6 @@ jobs:
             --disable-static \
             --disable-doc \
             --disable-programs \
-            --disable-avdevice \
             --disable-symver \
             --disable-vulkan \
             --extra-cflags="-O2 -fPIC" \
