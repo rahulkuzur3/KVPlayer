@@ -1,6 +1,6 @@
 name: kvplayer
 base: core24
-version: '3.0.0'
+version: '3.0.1'
 summary: Fast, lightweight, privacy-first cross-platform media player
 description: |
   KVPlayer 3.0 is an open-source media player built with Rust, Slint, and FFmpeg.

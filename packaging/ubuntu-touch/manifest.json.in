@@ -9,7 +9,7 @@
             "desktop": "kvplayer.desktop"
         }
     },
-    "version": "3.0.0",
+    "version": "3.0.1",
     "maintainer": "Rahul Kuzur <https://github.com/rahulkuzur3>",
     "framework": "@CLICK_FRAMEWORK@"
 }

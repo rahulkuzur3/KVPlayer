@@ -1,0 +1,809 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, QueueEntry, IconButton, PillButton, SeekSlider } from "common.slint";
+
+export component DesktopUI inherits Rectangle {
+    in-out property <int> active_tab: 0;
+    in-out property <bool> show_queue_drawer: false;
+    in-out property <bool> show_info_panel: false;
+    in-out property <image> video_frame;
+    in-out property <bool> has_media: false;
+    in-out property <bool> is_audio_only: false;
+    in-out property <bool> is_playing: false;
+    in-out property <bool> is_muted: false;
+    in-out property <float> progress: 0.0;
+    in-out property <float> volume: 0.8;
+    in-out property <string> time_display: "00:00 / 00:00";
+    in-out property <string> now_playing_title: "KVPlayer 3.0";
+    in-out property <string> speed_label: "1.0×";
+    in-out property <string> aspect_label: "Auto";
+    in-out property <string> subtitle_text: "";
+    in-out property <string> status_banner: "";
+    in-out property <string> media_info_text: "No media loaded";
+    in-out property <[QueueEntry]> queue_items: [];
+    in-out property <[QueueEntry]> library_items: [];
+    in-out property <string> library_summary: "Scan a folder to index local videos and music.";
+    in-out property <int> accent_index: 0;
+
+    callback open_file_clicked();
+    callback open_subtitle_clicked();
+    callback scan_folder_clicked();
+    callback play_pause_clicked();
+    callback prev_clicked();
+    callback next_clicked();
+    callback skip_back_clicked();
+    callback skip_forward_clicked();
+    callback frame_step_clicked();
+    callback seek_requested(float);
+    callback volume_changed(float);
+    callback mute_clicked();
+    callback speed_cycle_clicked();
+    callback aspect_cycle_clicked();
+    callback rotate_clicked();
+    callback screenshot_clicked();
+    callback fullscreen_clicked();
+    callback toggle_theme_clicked();
+    callback accent_selected(int);
+    callback queue_item_clicked(int);
+    callback library_item_clicked(int);
+    callback dismiss_banner_clicked();
+
+    background: Theme.bg_root;
+
+    HorizontalLayout {
+        padding: 0px;
+        spacing: 0px;
+
+        // Sleek Desktop Navigation Rail
+        Rectangle {
+            width: 78px;
+            background: Theme.bg_surface;
+
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                height: 100%;
+                background: Theme.border;
+            }
+
+            VerticalLayout {
+                padding-top: 16px;
+                padding-bottom: 16px;
+                spacing: 8px;
+                alignment: start;
+
+                Image {
+                    source: @image-url("assets/logo.png");
+                    width: 40px;
+                    height: 40px;
+                    image-fit: contain;
+                    x: (parent.width - self.width) / 2;
+                }
+
+                Rectangle { height: 14px; background: transparent; }
+
+                for nav in [
+                    { id: 0, label: "Player", icon: "▶" },
+                    { id: 1, label: "Library", icon: "▤" },
+                    { id: 2, label: "Queue", icon: "≡" },
+                    { id: 3, label: "Settings", icon: "⚙" },
+                ] : Rectangle {
+                    height: 54px;
+                    background: transparent;
+
+                    if root.active_tab == nav.id : Rectangle {
+                        x: 0px;
+                        y: 12px;
+                        width: 3px;
+                        height: 30px;
+                        border-radius: 2px;
+                        background: Theme.accent;
+                    }
+
+                    Rectangle {
+                        width: 60px;
+                        height: 48px;
+                        x: (parent.width - self.width) / 2;
+                        y: 3px;
+                        border-radius: 10px;
+                        background: root.active_tab == nav.id ? Theme.accent_soft : (nav_ta.has-hover ? Theme.bg_hover : transparent);
+                        animate background { duration: 120ms; }
+
+                        nav_ta := TouchArea {
+                            clicked => { root.active_tab = nav.id; }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: nav.icon;
+                                font-size: 16px;
+                                color: root.active_tab == nav.id ? Theme.accent : Theme.text_secondary;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: nav.label;
+                                font-size: 10px;
+                                font-weight: root.active_tab == nav.id ? 700 : 500;
+                                color: root.active_tab == nav.id ? Theme.accent : Theme.text_secondary;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Right Workspace
+        VerticalLayout {
+            padding: 0px;
+            spacing: 0px;
+
+            // Slim Desktop Top Bar
+            Rectangle {
+                height: 46px;
+                background: Theme.bg_surface;
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: 100%;
+                    height: 1px;
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 14px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+
+                        Text {
+                            text: root.has_media ? root.now_playing_title : "KVPlayer 3.0";
+                            color: Theme.text_primary;
+                            font-size: 13px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        if root.has_media : Rectangle {
+                            height: 20px;
+                            width: 64px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 6px;
+                            background: Theme.accent_soft;
+                            Text {
+                                text: root.is_playing ? "PLAYING" : "PAUSED";
+                                color: Theme.accent;
+                                font-size: 9px;
+                                font-weight: 800;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+
+                        PillButton {
+                            text: "Open File";
+                            btn_height: 28px;
+                            min-width: 84px;
+                            font_size: 11px;
+                            y: (parent.height - self.height) / 2;
+                            clicked => { root.open_file_clicked(); }
+                        }
+                        IconButton {
+                            label: Theme.dark_mode ? "☀" : "☾";
+                            font_size: 14px;
+                            y: (parent.height - self.height) / 2;
+                            clicked => { root.toggle_theme_clicked(); }
+                        }
+                    }
+                }
+            }
+
+            if root.status_banner != "" : Rectangle {
+                height: 36px;
+                background: Theme.danger_bg;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 12px;
+                    alignment: space-between;
+                    Text {
+                        text: root.status_banner;
+                        color: Theme.danger_fg;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    IconButton {
+                        label: "✕";
+                        fg: Theme.danger_fg;
+                        clicked => { root.dismiss_banner_clicked(); }
+                    }
+                }
+            }
+
+            // TAB 0: Cinema Playback Stage
+            if root.active_tab == 0 : HorizontalLayout {
+                padding: 0px;
+                spacing: 0px;
+
+                Rectangle {
+                    background: Theme.stage_bg;
+
+                    if root.has_media && !root.is_audio_only : Image {
+                        width: 100%;
+                        height: 100%;
+                        source: root.video_frame;
+                        image-fit: contain;
+                    }
+
+                    if root.has_media && root.is_audio_only : VerticalLayout {
+                        alignment: center;
+                        spacing: 18px;
+
+                        Rectangle {
+                            width: 160px;
+                            height: 160px;
+                            border-radius: 32px;
+                            background: Theme.bg_elevated;
+                            border-width: 2px;
+                            border-color: Theme.accent.with-alpha(0.5);
+                            x: (parent.width - self.width) / 2;
+
+                            Text {
+                                text: "♫";
+                                font-size: 64px;
+                                color: Theme.accent;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: root.now_playing_title;
+                            color: #f8fafc;
+                            font-size: 22px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: root.time_display;
+                            color: #94a3b8;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    if !root.has_media : VerticalLayout {
+                        alignment: center;
+                        spacing: 16px;
+
+                        Image {
+                            source: @image-url("assets/logo.png");
+                            width: 84px;
+                            height: 84px;
+                            image-fit: contain;
+                            x: (parent.width - self.width) / 2;
+                        }
+
+                        Text {
+                            text: "KVPlayer 3.0 Studio";
+                            color: #f8fafc;
+                            font-size: 34px;
+                            font-weight: 800;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "Native Rust · Slint · FFmpeg — Local-first, fast, and private.";
+                            color: #94a3b8;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 12px;
+                            PillButton {
+                                text: "Open Media";
+                                primary: true;
+                                min-width: 146px;
+                                btn_height: 40px;
+                                clicked => { root.open_file_clicked(); }
+                            }
+                            PillButton {
+                                text: "Scan Folder";
+                                min-width: 146px;
+                                btn_height: 40px;
+                                clicked => {
+                                    root.active_tab = 1;
+                                    root.scan_folder_clicked();
+                                }
+                            }
+                        }
+                    }
+
+                    if root.subtitle_text != "" : Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: parent.height - self.height - 24px;
+                        width: min(parent.width - 64px, 780px);
+                        height: sub_t.preferred-height + 16px;
+                        border-radius: 10px;
+                        background: #000000c8;
+
+                        sub_t := Text {
+                            text: root.subtitle_text;
+                            color: #ffffff;
+                            font-size: 18px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    if root.show_info_panel : Rectangle {
+                        x: 16px;
+                        y: 16px;
+                        width: 310px;
+                        height: info_t.preferred-height + 44px;
+                        border-radius: 12px;
+                        background: #0d121deb;
+                        border-width: 1px;
+                        border-color: #334155;
+
+                        Text {
+                            x: 14px;
+                            y: 12px;
+                            text: "MEDIA INFO";
+                            color: Theme.accent;
+                            font-size: 10px;
+                            font-weight: 800;
+                        }
+                        info_t := Text {
+                            x: 14px;
+                            y: 32px;
+                            width: 282px;
+                            text: root.media_info_text;
+                            color: #e2e8f0;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                if root.show_queue_drawer : Rectangle {
+                    width: 280px;
+                    background: Theme.bg_surface;
+
+                    Rectangle {
+                        x: 0px;
+                        width: 1px;
+                        height: 100%;
+                        background: Theme.border;
+                    }
+
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: "Up Next";
+                                color: Theme.text_primary;
+                                font-size: 14px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: root.queue_items.length + " items";
+                                color: Theme.text_muted;
+                                font-size: 11px;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        ScrollView {
+                            VerticalLayout {
+                                spacing: 4px;
+                                for entry[idx] in root.queue_items : Rectangle {
+                                    height: 48px;
+                                    border-radius: 8px;
+                                    background: entry.active ? Theme.accent_soft : (qta.has-hover ? Theme.bg_hover : transparent);
+
+                                    qta := TouchArea {
+                                        clicked => { root.queue_item_clicked(idx); }
+                                    }
+
+                                    VerticalLayout {
+                                        padding-left: 10px;
+                                        padding-right: 10px;
+                                        alignment: center;
+                                        Text {
+                                            text: entry.title;
+                                            color: entry.active ? Theme.accent : Theme.text_primary;
+                                            font-size: 12px;
+                                            font-weight: 600;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: entry.subtitle;
+                                            color: Theme.text_muted;
+                                            font-size: 10px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // TAB 1: Desktop Media Library
+            if root.active_tab == 1 : Rectangle {
+                background: Theme.bg_root;
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 14px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text {
+                                text: "Media Library";
+                                color: Theme.text_primary;
+                                font-size: 24px;
+                                font-weight: 800;
+                            }
+                            Text {
+                                text: root.library_summary;
+                                color: Theme.text_secondary;
+                                font-size: 12px;
+                            }
+                        }
+                        PillButton {
+                            text: "+ Add Folder";
+                            primary: true;
+                            min-width: 132px;
+                            clicked => { root.scan_folder_clicked(); }
+                        }
+                    }
+
+                    ScrollView {
+                        VerticalLayout {
+                            spacing: 6px;
+                            for entry[idx] in root.library_items : Rectangle {
+                                height: 54px;
+                                border-radius: 10px;
+                                background: lta.has-hover ? Theme.bg_hover : Theme.bg_surface;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                animate background { duration: 100ms; }
+
+                                lta := TouchArea {
+                                    clicked => { root.library_item_clicked(idx); }
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    spacing: 12px;
+
+                                    Rectangle {
+                                        width: 32px;
+                                        height: 32px;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 8px;
+                                        background: Theme.accent_soft;
+                                        Text { text: "▶"; color: Theme.accent; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            text: entry.title;
+                                            color: Theme.text_primary;
+                                            font-size: 13px;
+                                            font-weight: 600;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: entry.subtitle;
+                                            color: Theme.text_muted;
+                                            font-size: 11px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // TAB 2: Desktop Queue & Playlists
+            if root.active_tab == 2 : Rectangle {
+                background: Theme.bg_root;
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 14px;
+
+                    Text {
+                        text: "Playlists & Queue";
+                        color: Theme.text_primary;
+                        font-size: 24px;
+                        font-weight: 800;
+                    }
+
+                    ScrollView {
+                        VerticalLayout {
+                            spacing: 6px;
+                            for entry[idx] in root.queue_items : Rectangle {
+                                height: 52px;
+                                border-radius: 10px;
+                                background: entry.active ? Theme.accent_soft : (pta.has-hover ? Theme.bg_hover : Theme.bg_surface);
+                                border-width: 1px;
+                                border-color: entry.active ? Theme.accent : Theme.border;
+
+                                pta := TouchArea {
+                                    clicked => {
+                                        root.queue_item_clicked(idx);
+                                        root.active_tab = 0;
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: 16px;
+                                    padding-right: 16px;
+                                    alignment: space-between;
+                                    Text {
+                                        text: entry.title;
+                                        color: entry.active ? Theme.accent : Theme.text_primary;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        text: entry.subtitle;
+                                        color: Theme.text_muted;
+                                        font-size: 11px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // TAB 3: Desktop Settings
+            if root.active_tab == 3 : Rectangle {
+                background: Theme.bg_root;
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 16px;
+                    alignment: start;
+
+                    Text {
+                        text: "Settings";
+                        color: Theme.text_primary;
+                        font-size: 24px;
+                        font-weight: 800;
+                    }
+
+                    Rectangle {
+                        height: 68px;
+                        border-radius: 12px;
+                        background: Theme.bg_surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+
+                        HorizontalLayout {
+                            padding-left: 18px;
+                            padding-right: 18px;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: "Appearance"; color: Theme.text_primary; font-size: 14px; font-weight: 700; }
+                                Text { text: Theme.dark_mode ? "Studio Dark theme active" : "Clean Light theme active"; color: Theme.text_secondary; font-size: 12px; }
+                            }
+                            PillButton {
+                                text: Theme.dark_mode ? "Switch to Light" : "Switch to Dark";
+                                min-width: 136px;
+                                y: (parent.height - self.height) / 2;
+                                clicked => { root.toggle_theme_clicked(); }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 72px;
+                        border-radius: 12px;
+                        background: Theme.bg_surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+
+                        HorizontalLayout {
+                            padding-left: 18px;
+                            padding-right: 18px;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: "Accent Color"; color: Theme.text_primary; font-size: 14px; font-weight: 700; }
+                                Text { text: "Customize your KVPlayer identity"; color: Theme.text_secondary; font-size: 12px; }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                alignment: end;
+                                for sw in [
+                                    { idx: 0, col: #3b82f6 },
+                                    { idx: 1, col: #8b5cf6 },
+                                    { idx: 2, col: #10b981 },
+                                    { idx: 3, col: #f59e0b },
+                                    { idx: 4, col: #f43f5e },
+                                ] : Rectangle {
+                                    width: 26px;
+                                    height: 26px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 13px;
+                                    background: sw.col;
+                                    border-width: root.accent_index == sw.idx ? 3px : 0px;
+                                    border-color: Theme.text_primary;
+                                    TouchArea {
+                                        clicked => { root.accent_selected(sw.idx); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 68px;
+                        border-radius: 12px;
+                        background: Theme.bg_surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+
+                        HorizontalLayout {
+                            padding-left: 18px;
+                            padding-right: 18px;
+                            alignment: space-between;
+                            VerticalLayout {
+                                alignment: center;
+                                Text { text: "Privacy & Open Source"; color: Theme.text_primary; font-size: 14px; font-weight: 700; }
+                                Text { text: "Local-first · No accounts · No ads · No telemetry"; color: Theme.text_secondary; font-size: 12px; }
+                            }
+                            Text {
+                                text: "MIT License";
+                                color: Theme.accent;
+                                font-size: 12px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Desktop Transport Deck
+            Rectangle {
+                height: 84px;
+                background: Theme.bg_surface;
+
+                Rectangle {
+                    y: 0px;
+                    width: 100%;
+                    height: 1px;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 4px;
+                    padding-bottom: 6px;
+                    spacing: 2px;
+
+                    SeekSlider {
+                        value: root.progress;
+                        track_height: 4px;
+                        hit_height: 18px;
+                        seek(v) => { root.seek_requested(v); }
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+
+                        HorizontalLayout {
+                            width: 220px;
+                            spacing: 10px;
+                            alignment: start;
+
+                            Text {
+                                text: root.time_display;
+                                color: Theme.text_primary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            IconButton {
+                                label: root.speed_label;
+                                width: 44px;
+                                font_size: 11px;
+                                y: (parent.height - self.height) / 2;
+                                clicked => { root.speed_cycle_clicked(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            alignment: center;
+
+                            IconButton { label: "⏮"; font_size: 15px; y: (parent.height - self.height) / 2; clicked => { root.prev_clicked(); } }
+                            IconButton { use_image: true; icon_img: @image-url("assets/backward.png"); icon_size: 18px; y: (parent.height - self.height) / 2; clicked => { root.skip_back_clicked(); } }
+
+                            Rectangle {
+                                width: 44px;
+                                height: 44px;
+                                border-radius: 22px;
+                                background: play_ta.has-hover ? Theme.accent.brighter(0.12) : Theme.accent;
+                                y: (parent.height - self.height) / 2;
+                                animate background { duration: 110ms; }
+                                play_ta := TouchArea {
+                                    clicked => { root.play_pause_clicked(); }
+                                }
+                                Image {
+                                    source: root.is_playing ? @image-url("assets/pause.png") : @image-url("assets/play.png");
+                                    width: 19px;
+                                    height: 19px;
+                                    image-fit: contain;
+                                    colorize: #ffffff;
+                                }
+                            }
+
+                            IconButton { use_image: true; icon_img: @image-url("assets/forward.png"); icon_size: 18px; y: (parent.height - self.height) / 2; clicked => { root.skip_forward_clicked(); } }
+                            IconButton { label: "⏭"; font_size: 15px; y: (parent.height - self.height) / 2; clicked => { root.next_clicked(); } }
+                            IconButton { label: "▸|"; font_size: 12px; y: (parent.height - self.height) / 2; clicked => { root.frame_step_clicked(); } }
+                        }
+
+                        HorizontalLayout {
+                            width: 310px;
+                            spacing: 4px;
+                            alignment: end;
+
+                            IconButton { label: "CC"; font_size: 11px; y: (parent.height - self.height) / 2; clicked => { root.open_subtitle_clicked(); } }
+                            IconButton { label: "↻"; font_size: 15px; y: (parent.height - self.height) / 2; clicked => { root.rotate_clicked(); } }
+                            IconButton { label: "📷"; font_size: 12px; y: (parent.height - self.height) / 2; clicked => { root.screenshot_clicked(); } }
+                            IconButton { label: "ⓘ"; font_size: 14px; active: root.show_info_panel; y: (parent.height - self.height) / 2; clicked => { root.show_info_panel = !root.show_info_panel; } }
+                            IconButton { label: "≡"; font_size: 16px; active: root.show_queue_drawer; y: (parent.height - self.height) / 2; clicked => { root.show_queue_drawer = !root.show_queue_drawer; } }
+                            IconButton { label: root.is_muted ? "🔇" : "🔊"; font_size: 13px; y: (parent.height - self.height) / 2; clicked => { root.mute_clicked(); } }
+
+                            SeekSlider {
+                                width: 68px;
+                                value: root.is_muted ? 0.0 : root.volume;
+                                track_height: 4px;
+                                hit_height: 24px;
+                                y: (parent.height - self.height) / 2;
+                                seek(v) => {
+                                    root.volume = v;
+                                    root.volume_changed(v);
+                                }
+                            }
+
+                            IconButton { use_image: true; icon_img: @image-url("assets/fullscreen.png"); icon_size: 16px; fg: Theme.text_primary; y: (parent.height - self.height) / 2; clicked => { root.fullscreen_clicked(); } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

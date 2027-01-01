@@ -7,7 +7,7 @@ use kv_core::{
 use kv_core::{AUDIO_EXTENSIONS, SUBTITLE_EXTENSIONS, VIDEO_EXTENSIONS};
 use kv_engine::{EngineConfig, EngineObserver, PlaybackEngine, VideoFrame};
 use kv_library::MediaLibrary;
-use kv_platform::{config_dir, screenshots_dir};
+use kv_platform::{config_dir, is_touch_platform, screenshots_dir};
 use kv_playlist::Playlist;
 use kv_settings::{AppSettings, ThemeMode};
 use kv_subtitle::SubtitleTrack;
@@ -20,6 +20,13 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const SPEED_STEPS: &[f32] = &[0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+const ACCENT_PALETTE: &[(u8, u8, u8, &str)] = &[
+    (0x3b, 0x82, 0xf6, "#3b82f6"),
+    (0x8b, 0x5c, 0xf6, "#8b5cf6"),
+    (0x10, 0xb9, 0x81, "#10b981"),
+    (0xf5, 0x9e, 0x0b, "#f59e0b"),
+    (0xf4, 0x3f, 0x5e, "#f43f5e"),
+];
 
 struct SlintObserver {
     ui: Weak<MainWindow>,
@@ -131,10 +138,18 @@ pub fn run_app() -> Result<(), slint::PlatformError> {
     let aspect_state = Arc::new(Mutex::new(AspectRatio::Auto));
 
     let ui = MainWindow::new()?;
+    ui.set_force_mobile(is_touch_platform());
     {
         let s = settings.lock().unwrap();
         ui.set_dark_mode(s.theme == ThemeMode::Dark);
         ui.set_volume(s.default_volume);
+        let idx = ACCENT_PALETTE
+            .iter()
+            .position(|(_, hex)| hex.eq_ignore_ascii_case(&s.accent_hex))
+            .unwrap_or(0);
+        let (r, g, b, _) = ACCENT_PALETTE[idx];
+        ui.set_accent_index(idx as i32);
+        ui.set_accent(slint::Color::from_rgb_u8(r, g, b));
     }
     refresh_library_ui(&ui, &library.lock().unwrap());
 
@@ -449,6 +464,26 @@ pub fn run_app() -> Result<(), slint::PlatformError> {
             let _ = s.save(&settings_path);
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_dark_mode(s.theme == ThemeMode::Dark);
+            }
+        });
+    }
+
+    // Accent color picker (persisted)
+    {
+        let settings = settings.clone();
+        let settings_path = settings_path.clone();
+        let ui_weak = ui.as_weak();
+        ui.on_accent_selected(move |idx| {
+            let i = (idx.max(0) as usize).min(ACCENT_PALETTE.len() - 1);
+            let (r, g, b, hex) = ACCENT_PALETTE[i];
+            {
+                let mut s = settings.lock().unwrap();
+                s.accent_hex = hex.to_string();
+                let _ = s.save(&settings_path);
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_accent_index(i as i32);
+                ui.set_accent(slint::Color::from_rgb_u8(r, g, b));
             }
         });
     }

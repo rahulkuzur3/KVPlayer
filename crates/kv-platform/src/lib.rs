@@ -57,9 +57,16 @@ pub const fn platform_name() -> &'static str {
     }
 }
 
-/// Whether the current target benefits from mobile/touch-friendly UI sizing.
-pub const fn is_touch_platform() -> bool {
-    cfg!(target_os = "android")
+/// Whether the current runtime is a mobile/touch platform (Android, Ubuntu Touch, or override).
+pub fn is_touch_platform() -> bool {
+    if cfg!(target_os = "android") {
+        return true;
+    }
+    if std::env::var("KVPLAYER_MOBILE").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false) {
+        return true;
+    }
+    std::env::var_os("UBUNTU_APP_LAUNCH_ARCH").is_some()
+        || std::env::var("APP_ID").map(|id| id.contains("kvplayer.rahulkuzur")).unwrap_or(false)
 }
 
 /// Trait for platform-specific screensaver / sleep inhibition during active playback.

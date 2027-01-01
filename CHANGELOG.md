@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.1
+
+### UI/UX Redesign (Dedicated Desktop & Mobile Interfaces)
+- Split the Slint UI into dedicated `desktop_ui.slint`, `mobile_ui.slint`, and shared `common.slint` modules.
+- **Desktop Studio UI** (Windows, Linux, macOS): Slim left navigation rail with active accent bar, top title/status header, real logo welcome screen, cinema video stage, hover-highlighted controls, seekbar with thumb knob, right Up Next drawer, and 5-color accent picker.
+- **Mobile Touch UI** (Android, Ubuntu Touch, and narrow windows `< 720px`): Edge-to-edge playback canvas, tap-to-toggle overlay HUD, large 48–58px thumb-friendly playback controls, tall touch cards, and bottom navigation bar (`Play`, `Library`, `Queue`, `Settings`).
+- Added persisted accent color selection in `settings.json`.
+- Updated `kv-platform::is_touch_platform()` to detect Android, Ubuntu Touch, and `KVPLAYER_MOBILE=1`.
+
 ## 3.0.0
 
 ### Architecture & Engine

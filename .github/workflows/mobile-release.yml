@@ -6,7 +6,7 @@ on:
       tag:
         description: 'Existing release tag to attach assets to'
         required: false
-        default: 'v3.0.0'
+        default: 'v3.0.1'
       skip_click:
         description: 'Skip rebuilding Ubuntu Touch .click'
         required: false
@@ -32,7 +32,7 @@ jobs:
             libswscale-dev libswresample-dev libavfilter-dev libavdevice-dev \
             libfontconfig1-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
       - name: Build .click package
-        run: bash packaging/ubuntu-touch/build_click.sh 3.0.0
+        run: bash packaging/ubuntu-touch/build_click.sh 3.0.1
       - uses: actions/upload-artifact@v4
         with:
           name: kvplayer-ubuntu-touch-click
@@ -130,15 +130,15 @@ jobs:
             exit 1
           fi
           echo "Built APK: $APK_IN"
-          cp "$APK_IN" dist/KVPlayer-3.0.0-arm64-v8a.apk
+          cp "$APK_IN" dist/KVPlayer-3.0.1-arm64-v8a.apk
 
           echo "=== APK native libraries ==="
-          unzip -l dist/KVPlayer-3.0.0-arm64-v8a.apk | grep 'lib/'
+          unzip -l dist/KVPlayer-3.0.1-arm64-v8a.apk | grep 'lib/'
           echo "=== APK signature check ==="
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$BUILD_TOOLS/apksigner" verify --verbose dist/KVPlayer-3.0.0-arm64-v8a.apk
-          "$BUILD_TOOLS/zipalign" -c 4 dist/KVPlayer-3.0.0-arm64-v8a.apk
-          ls -lh dist/KVPlayer-3.0.0-arm64-v8a.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose dist/KVPlayer-3.0.1-arm64-v8a.apk
+          "$BUILD_TOOLS/zipalign" -c 4 dist/KVPlayer-3.0.1-arm64-v8a.apk
+          ls -lh dist/KVPlayer-3.0.1-arm64-v8a.apk
       - uses: actions/upload-artifact@v4
         with:
           name: kvplayer-android-apk
@@ -160,7 +160,7 @@ jobs:
       - name: Attach assets to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag || 'v3.0.0' }}
+          tag_name: ${{ inputs.tag || 'v3.0.1' }}
           files: mobile-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,148 @@
+export struct QueueEntry {
+    title: string,
+    subtitle: string,
+    active: bool,
+}
+
+export global Theme {
+    in-out property <bool> dark_mode: true;
+    in-out property <color> accent: #3b82f6;
+
+    out property <color> bg_root: dark_mode ? #090b10 : #f3f5f9;
+    out property <color> bg_surface: dark_mode ? #10141d : #ffffff;
+    out property <color> bg_elevated: dark_mode ? #171d2a : #e9edf5;
+    out property <color> bg_hover: dark_mode ? #1f2738 : #dfe5f0;
+    out property <color> border: dark_mode ? #232b3b : #d4dbe8;
+    out property <color> text_primary: dark_mode ? #f8fafc : #0f172a;
+    out property <color> text_secondary: dark_mode ? #94a3b8 : #475569;
+    out property <color> text_muted: #64748b;
+    out property <color> stage_bg: #05070a;
+    out property <color> danger_bg: #7f1d1d;
+    out property <color> danger_fg: #fef2f2;
+    out property <color> accent_soft: accent.with-alpha(dark_mode ? 0.18 : 0.14);
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> label: "";
+    in property <image> icon_img;
+    in property <bool> use_image: false;
+    in property <bool> active: false;
+    in property <length> icon_size: 18px;
+    in property <length> font_size: 14px;
+    in property <color> fg: active ? Theme.accent : Theme.text_secondary;
+    callback clicked();
+
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: active ? Theme.accent_soft : (ta.has-hover ? Theme.bg_hover : transparent);
+    animate background { duration: 120ms; }
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    if root.use_image : Image {
+        source: root.icon_img;
+        width: root.icon_size;
+        height: root.icon_size;
+        image-fit: contain;
+        colorize: ta.has-hover ? Theme.text_primary : root.fg;
+    }
+
+    if !root.use_image : Text {
+        text: root.label;
+        color: ta.has-hover ? Theme.text_primary : root.fg;
+        font-size: root.font_size;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component PillButton inherits Rectangle {
+    in property <string> text: "";
+    in property <bool> primary: false;
+    in property <length> btn_height: 38px;
+    in property <length> font_size: 13px;
+    callback clicked();
+
+    height: btn_height;
+    min-width: 112px;
+    border-radius: 10px;
+    background: primary
+        ? (ta.has-hover ? Theme.accent.brighter(0.12) : Theme.accent)
+        : (ta.has-hover ? Theme.bg_hover : Theme.bg_elevated);
+    border-width: primary ? 0px : 1px;
+    border-color: Theme.border;
+    animate background { duration: 120ms; }
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    Text {
+        text: root.text;
+        color: primary ? #ffffff : Theme.text_primary;
+        font-size: root.font_size;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component SeekSlider inherits Rectangle {
+    in-out property <float> value: 0.0;
+    in property <length> track_height: 4px;
+    in property <length> hit_height: 22px;
+    in property <bool> show_thumb: true;
+    callback seek(float);
+
+    height: hit_height;
+    background: transparent;
+
+    Rectangle {
+        y: (parent.height - root.track_height) / 2;
+        width: 100%;
+        height: root.track_height;
+        border-radius: root.track_height / 2;
+        background: Theme.bg_elevated;
+
+        Rectangle {
+            x: 0px;
+            width: parent.width * max(0.0, min(1.0, root.value));
+            height: parent.height;
+            border-radius: root.track_height / 2;
+            background: Theme.accent;
+        }
+    }
+
+    if root.show_thumb : Rectangle {
+        width: ta.pressed || ta.has-hover ? 14px : 10px;
+        height: self.width;
+        border-radius: self.width / 2;
+        x: (parent.width * max(0.0, min(1.0, root.value))) - (self.width / 2);
+        y: (parent.height - self.height) / 2;
+        background: #ffffff;
+        border-width: 2px;
+        border-color: Theme.accent;
+        animate width { duration: 90ms; }
+    }
+
+    ta := TouchArea {
+        width: 100%;
+        height: 100%;
+        moved => {
+            if (self.pressed) {
+                let v = Math.max(0.0, Math.min(1.0, (self.mouse-x / 1px) / Math.max(1.0, (self.width / 1px))));
+                root.value = v;
+                root.seek(v);
+            }
+        }
+        clicked => {
+            let v = Math.max(0.0, Math.min(1.0, (self.pressed-x / 1px) / Math.max(1.0, (self.width / 1px))));
+            root.value = v;
+            root.seek(v);
+        }
+    }
+}
