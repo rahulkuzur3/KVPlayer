@@ -29,10 +29,10 @@ Built with **Rust**, **Slint**, and **FFmpeg** — designed for instant startup,
 | **Windows 10/11** | [Microsoft Store](https://apps.microsoft.com/detail/9p2z4w2cc734) · [Portable ZIP](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-windows-x64-portable.zip) · [EXE](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-x64.exe) · [MSIX](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-x64.msix) |
 | **Linux** | [Snapcraft Store](https://snapcraft.io/kvplayer) (`sudo snap install kvplayer`) · [AppImage (x86_64)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-x86_64.AppImage) · [Snap (.snap)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/kvplayer_3.0.0_amd64.snap) |
 | **macOS** | [DMG](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-macos.dmg) |
-| **Ubuntu Touch** | [All v3.0.0 Releases](https://github.com/rahulkuzur3/KVPlayer/releases/tag/v3.0.0) (`.click` arm64) |
-| **Android** | [All v3.0.0 Releases](https://github.com/rahulkuzur3/KVPlayer/releases/tag/v3.0.0) (`.apk` arm64) |
+| **Ubuntu Touch** | [Click (.click arm64)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/kvplayer.rahulkuzur_3.0.0_arm64.click) |
+| **Android** | [APK (.apk arm64-v8a)](https://github.com/rahulkuzur3/KVPlayer/releases/download/v3.0.0/KVPlayer-3.0.0-arm64-v8a.apk) |
 
-🌐 Official website: [https://kvplayer.site](https://kvplayer.site)
+🌐 Official website: [https://kvplayer.kuzur.uk](https://kvplayer.kuzur.uk)
 
 ---
 
