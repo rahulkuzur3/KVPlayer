@@ -27,6 +27,7 @@ class _MobileShellState extends State<MobileShell> {
   bool _showHud = true;
   bool _isScanning = false;
   String _searchQuery = '';
+  String? _selectedFolder;
   final List<_LocalVideo> _phoneVideos = [];
 
   KvPlayerController get c => widget.controller;
@@ -500,28 +501,62 @@ class _MobileShellState extends State<MobileShell> {
     );
   }
 
-  /// Mini Video-Only File Manager showing all videos from phone storage.
+  /// MX Player-style folder-first Video File Manager.
   Widget _buildVideoFileManager(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final query = _searchQuery.trim().toLowerCase();
-    final filtered = query.isEmpty
-        ? _phoneVideos
-        : _phoneVideos
-            .where((v) =>
-                v.name.toLowerCase().contains(query) ||
-                v.path.toLowerCase().contains(query))
-            .toList();
+
+    final folders = <String, List<_LocalVideo>>{};
+    for (final v in _phoneVideos) {
+      final slash = v.path.lastIndexOf('/');
+      final folderPath = slash > 0 ? v.path.substring(0, slash) : '/';
+      folders.putIfAbsent(folderPath, () => []).add(v);
+    }
+    final sortedFolderPaths = folders.keys.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    final showingFolder =
+        _selectedFolder != null && folders.containsKey(_selectedFolder);
+    final headerTitle = showingFolder
+        ? (_selectedFolder!.split('/').where((s) => s.isNotEmpty).lastOrNull ??
+            'Videos')
+        : 'Folders';
+
+    final filteredVideos = showingFolder
+        ? folders[_selectedFolder!]!
+            .where((v) => query.isEmpty || v.name.toLowerCase().contains(query))
+            .toList()
+        : (query.isEmpty
+            ? const <_LocalVideo>[]
+            : _phoneVideos
+                .where((v) => v.name.toLowerCase().contains(query))
+                .toList());
+
+    final filteredFolders = showingFolder || query.isNotEmpty
+        ? const <String>[]
+        : sortedFolderPaths;
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          padding: const EdgeInsets.fromLTRB(12, 12, 16, 8),
           child: Row(
             children: [
-              const Expanded(
+              if (showingFolder)
+                IconButton(
+                  tooltip: 'Back to Folders',
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                  onPressed: () => setState(() {
+                    _selectedFolder = null;
+                    _searchQuery = '';
+                  }),
+                ),
+              Expanded(
                 child: Text(
-                  'Phone Videos',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                  headerTitle,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 23, fontWeight: FontWeight.w800),
                 ),
               ),
               IconButton(
@@ -541,7 +576,8 @@ class _MobileShellState extends State<MobileShell> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: TextField(
             decoration: InputDecoration(
-              hintText: 'Search videos…',
+              hintText:
+                  showingFolder ? 'Search in folder…' : 'Search all videos…',
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
               isDense: true,
@@ -557,24 +593,26 @@ class _MobileShellState extends State<MobileShell> {
         Expanded(
           child: _isScanning
               ? const Center(child: CircularProgressIndicator())
-              : filtered.isEmpty
+              : (filteredFolders.isEmpty && filteredVideos.isEmpty)
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.video_library_outlined, size: 48, color: cs.primary),
+                            Icon(Icons.folder_copy_outlined,
+                                size: 48, color: cs.primary),
                             const SizedBox(height: 10),
                             const Text(
-                              'No video files found automatically.',
+                              'No video folders found.',
                               style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),
                             const Text(
-                              'Grant storage access or tap Pick to open a video.',
+                              'Tap Pick to open any video from your phone.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.grey, fontSize: 12),
+                              style:
+                                  TextStyle(color: Colors.grey, fontSize: 12),
                             ),
                             const SizedBox(height: 14),
                             FilledButton.icon(
@@ -586,56 +624,111 @@ class _MobileShellState extends State<MobileShell> {
                         ),
                       ),
                     )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) {
-                        final v = filtered[i];
-                        return Card(
-                          child: ListTile(
-                            contentPadding:
-                                const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            leading: Container(
-                              width: 48,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: cs.primary.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(10),
+                  : filteredFolders.isNotEmpty
+                      ? ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                          itemCount: filteredFolders.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (_, i) {
+                            final path = filteredFolders[i];
+                            final name = path
+                                    .split('/')
+                                    .where((s) => s.isNotEmpty)
+                                    .lastOrNull ??
+                                path;
+                            final count = folders[path]!.length;
+                            return Card(
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 8),
+                                leading: Container(
+                                  width: 48,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: cs.primary.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(Icons.folder_rounded,
+                                      color: cs.primary, size: 28),
+                                ),
+                                title: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '$count ${count == 1 ? "video" : "videos"}',
+                                  style: const TextStyle(
+                                      fontSize: 12, color: Colors.grey),
+                                ),
+                                trailing:
+                                    const Icon(Icons.chevron_right_rounded),
+                                onTap: () => setState(() {
+                                  _selectedFolder = path;
+                                  _searchQuery = '';
+                                }),
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                v.ext,
-                                style: TextStyle(
-                                  color: cs.primary,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
+                            );
+                          },
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                          itemCount: filteredVideos.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (_, i) {
+                            final v = filteredVideos[i];
+                            return Card(
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
+                                leading: Container(
+                                  width: 48,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: cs.primary.withValues(alpha: 0.16),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    v.ext,
+                                    style: TextStyle(
+                                      color: cs.primary,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                title: Text(
+                                  v.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600),
+                                ),
+                                subtitle: Text(
+                                  _formatSize(v.sizeBytes),
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Colors.grey),
+                                ),
+                                trailing: const Icon(Icons.play_arrow_rounded),
+                                onTap: () => c.playItem(
+                                  KvMediaItem(
+                                    source: v.path,
+                                    title: v.name,
+                                    kind: 'Video',
+                                  ),
+                                  addToQueue: true,
                                 ),
                               ),
-                            ),
-                            title: Text(
-                              v.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            subtitle: Text(
-                              _formatSize(v.sizeBytes),
-                              style: const TextStyle(fontSize: 11, color: Colors.grey),
-                            ),
-                            trailing: const Icon(Icons.play_arrow_rounded),
-                            onTap: () => c.playItem(
-                              KvMediaItem(
-                                source: v.path,
-                                title: v.name,
-                                kind: 'Video',
-                              ),
-                              addToQueue: true,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                            );
+                          },
+                        ),
         ),
       ],
     );
