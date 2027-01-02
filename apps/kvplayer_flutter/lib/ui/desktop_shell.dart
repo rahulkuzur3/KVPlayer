@@ -3,6 +3,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../main.dart';
 import '../theme/kv_theme.dart';
+import 'about_developer_card.dart';
 
 class DesktopShell extends StatelessWidget {
   const DesktopShell({super.key, required this.controller});
@@ -29,23 +30,7 @@ class DesktopShell extends StatelessWidget {
             child: Column(
               children: [
                 const SizedBox(height: 18),
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: cs.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'KV',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
+                const KvLogo(size: 44, borderRadius: 12),
                 const SizedBox(height: 24),
                 _RailItem(
                   icon: Icons.play_circle_fill_rounded,
@@ -72,6 +57,15 @@ class DesktopShell extends StatelessWidget {
                   onTap: () => controller.setTab(3),
                 ),
                 const Spacer(),
+                IconButton(
+                  tooltip: 'About & Developer Info',
+                  icon: const Icon(Icons.person_outline_rounded),
+                  onPressed: () => showAboutDeveloperDialog(
+                    context,
+                    version: controller.coreVersion,
+                    rustCoreActive: controller.rustCoreActive,
+                  ),
+                ),
                 IconButton(
                   tooltip: dark ? 'Light Theme' : 'Dark Theme',
                   icon: Icon(dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
@@ -158,14 +152,21 @@ class DesktopShell extends StatelessWidget {
                     ),
                   ),
 
-                // Main Content Area
+                // Main Content Area with smooth transitions
                 Expanded(
-                  child: switch (controller.activeTab) {
-                    0 => _buildStage(context, surface, border),
-                    1 => _buildLibrary(context),
-                    2 => _buildQueue(context),
-                    _ => _buildSettings(context),
-                  },
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    child: KeyedSubtree(
+                      key: ValueKey(controller.activeTab),
+                      child: switch (controller.activeTab) {
+                        0 => _buildStage(context, surface, border),
+                        1 => _buildLibrary(context),
+                        2 => _buildQueue(context),
+                        _ => _buildSettings(context),
+                      },
+                    ),
+                  ),
                 ),
 
                 // Bottom Desktop Transport Deck
@@ -320,23 +321,7 @@ class DesktopShell extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 84,
-                          height: 84,
-                          decoration: BoxDecoration(
-                            color: cs.primary,
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text(
-                            'KV',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 32,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
+                        const KvLogo(size: 88, borderRadius: 22),
                         const SizedBox(height: 18),
                         const Text(
                           'KVPlayer 3.0.2 Studio',
@@ -627,19 +612,9 @@ class DesktopShell extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.shield_rounded),
-            title: const Text('Privacy & Open Source', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('No accounts · No ads · No telemetry · MIT License'),
-            trailing: Text(
-              'v${controller.coreVersion}',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+        AboutDeveloperCard(
+          version: controller.coreVersion,
+          rustCoreActive: controller.rustCoreActive,
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../main.dart';
 import '../theme/kv_theme.dart';
+import 'about_developer_card.dart';
 
 class MobileShell extends StatefulWidget {
   const MobileShell({super.key, required this.controller});
@@ -45,12 +46,19 @@ class _MobileShellState extends State<MobileShell> {
                 ),
               ),
             Expanded(
-              child: switch (c.activeTab) {
-                0 => _buildPlayer(context),
-                1 => _buildLibrary(context),
-                2 => _buildQueue(context),
-                _ => _buildSettings(context),
-              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                child: KeyedSubtree(
+                  key: ValueKey(c.activeTab),
+                  child: switch (c.activeTab) {
+                    0 => _buildPlayer(context),
+                    1 => _buildLibrary(context),
+                    2 => _buildQueue(context),
+                    _ => _buildSettings(context),
+                  },
+                ),
+              ),
             ),
           ],
         ),
@@ -86,23 +94,7 @@ class _MobileShellState extends State<MobileShell> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 82,
-                    height: 82,
-                    decoration: BoxDecoration(
-                      color: cs.primary,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'KV',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 32,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
+                  const KvLogo(size: 86, borderRadius: 24),
                   const SizedBox(height: 18),
                   const Text(
                     'KVPlayer 3.0.2',
@@ -396,12 +388,9 @@ class _MobileShellState extends State<MobileShell> {
           ),
         ),
         const SizedBox(height: 10),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.shield_rounded),
-            title: const Text('KVPlayer 3.0.2 · Privacy First'),
-            subtitle: Text('Rust Core v${c.coreVersion} · No ads · No telemetry · MIT'),
-          ),
+        AboutDeveloperCard(
+          version: c.coreVersion,
+          rustCoreActive: c.rustCoreActive,
         ),
       ],
     );
